@@ -17,14 +17,18 @@ cd knowledge-collector-arxiv
 go build -o knowledge-collector-papers ./cmd/knowledge-collector-papers
 ```
 
-or, without a clone:
+or, without a clone, with Go 1.27 or later:
 
 ```bash
 go install github.com/fulminate-io/knowledge-collector-arxiv/cmd/knowledge-collector-papers@latest
 ```
 
-`go.mod` names Go 1.26.4 and the toolchain go1.27.4. A program built from
-source reports its version as `dev`.
+Building needs Go 1.27 or later: the collector client's TLS package builds
+only with it. `go.mod` names Go 1.26.4 and the toolchain go1.27.4, so a
+`go build` in a clone with Go 1.21 to 1.26 fetches go1.27.4 and builds with
+it, unless `GOTOOLCHAIN` is `local`. `go install ...@latest` does not fetch
+it, and fails with a Go older than 1.27. A program built from source reports
+its version as `dev`.
 
 ## Install a release
 

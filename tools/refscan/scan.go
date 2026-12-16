@@ -8,8 +8,8 @@ import (
 	"strings"
 )
 
-// Hit is one line, or one file name, a rule fires on. Line is 0 for a file
-// name.
+// Hit is one line, or one file path, a rule fires on. Line is 0 for a file
+// path.
 type Hit struct {
 	Path string
 	Line int
@@ -49,14 +49,18 @@ var (
 	nameNumberRE = regexp.MustCompile(`(?:^|[^A-Z])R[0-9]+(?:[^a-z]|$)`)
 )
 
-// ScanName returns the hit of the requirement-file rule on the file name of
-// path, or none.
+// ScanName returns the hits on the path p itself: the requirement-file rule
+// on its base name, then each of the tracker, node-id, node-ref and
+// knowledge-path rules that fires on the whole path.
 func ScanName(p string) []Hit {
-	base := path.Base(p)
-	if requirementFileRE.MatchString(base) {
-		return []Hit{{Path: p, Rule: "requirement-file", Text: base}}
+	var hits []Hit
+	if base := path.Base(p); requirementFileRE.MatchString(base) {
+		hits = append(hits, Hit{Path: p, Rule: "requirement-file", Text: base})
 	}
-	return nil
+	for _, rule := range lineRules(p, false) {
+		hits = append(hits, Hit{Path: p, Rule: rule, Text: p})
+	}
+	return hits
 }
 
 // ScanContent returns one hit per rule that fires on a line of content, in

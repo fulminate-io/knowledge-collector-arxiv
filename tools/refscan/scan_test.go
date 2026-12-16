@@ -32,6 +32,9 @@ func TestScanRules(t *testing.T) {
 		{name: "TypeWordBeforeWords", path: "x.md", content: "a plan of eight steps", want: nil},
 		{name: "ImportPathIntoOldRepository", path: "x.go", content: `import "github.com/fulminate-io/` + `knowledge/cmd/x"`, want: []string{"knowledge-path"}},
 		{name: "PathIntoOldCollectorsDirectory", path: "x.md", content: "moved out of " + "cmd/" + "collectors-internal/arxiv", want: []string{"knowledge-path"}},
+		{name: "TrackerInPath", path: "notes/" + "FUL" + "-12.md", content: "", want: []string{"tracker"}},
+		{name: "NodeIDInPath", path: strings.Repeat("0a1b2c3d", 4) + ".txt", content: "", want: []string{"node-id"}},
+		{name: "OldCollectorsDirectoryInPath", path: "cmd/" + "collectors-internal/arxiv/a.txt", content: "", want: []string{"knowledge-path"}},
 		{name: "TestFileNamedForRequirements", path: "internal/walk/" + "requirements" + "_body_test.go", content: "", want: []string{"requirement-file"}},
 		{name: "RequirementNumberOpeningComment", path: "x_test.go", content: "// " + "R" + "11: a summary", want: []string{"requirement-number"}},
 		{name: "RequirementNumberInTestName", path: "x_test.go", content: "func Test" + "R" + "2Links(t *testing.T) {", want: []string{"requirement-number"}},
@@ -96,11 +99,10 @@ func gitIn(t *testing.T, dir string, args ...string) {
 // even when the target is a directory.
 func TestALinkIsScannedAsItsTarget(t *testing.T) {
 	dir := t.TempDir()
+	// The target directory holds no file, so git tracks the link alone and
+	// the tracker id in the target's name is read only through the link.
 	target := "FUL" + "-7"
 	if err := os.Mkdir(filepath.Join(dir, target), 0o750); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, target, "a.md"), []byte("text\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(target, filepath.Join(dir, "link")); err != nil {

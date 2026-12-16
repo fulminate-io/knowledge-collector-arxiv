@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-// Command refscan lists the lines and file names of a git work tree that name
+// Command refscan lists the lines and file paths of a git work tree that name
 // a reference internal to the project this code came from: a tracker id, a
 // knowledge-graph node id or short node reference, a path into the repository
 // the code was moved out of, or a requirement number in a test file's name, a
@@ -8,11 +8,12 @@
 //
 //	go run ./tools/refscan [DIR]
 //
-// It reads every file `git ls-files` lists in DIR, "." when DIR is not given,
-// a symbolic link as the text of its target, and prints one line per hit:
-// "path:line: rule: text", or "path: rule: name" for a file name. Exit status:
-// 0 no hit; 1 one or more hits; 2 a usage error, or git or a read failed,
-// named on stderr.
+// It reads the path and the content of every file `git ls-files` lists in
+// DIR, "." when DIR is not given, a symbolic link's content being the text of
+// its target, and prints one line per hit: "path:line: rule: text", or
+// "path: rule: text" for a hit on the path, the text being the path, or its
+// base name for the requirement-file rule. Exit status: 0 no hit; 1 one or
+// more hits; 2 a usage error, or git or a read failed, named on stderr.
 package main
 
 import (
