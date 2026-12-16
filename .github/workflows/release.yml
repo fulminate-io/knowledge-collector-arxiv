@@ -1,0 +1,51 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Build the archives
+        run: |
+          for platform in linux-amd64 linux-arm64 darwin-arm64; do
+            CGO_ENABLED=0 GOOS="${platform%-*}" GOARCH="${platform#*-}" go build -trimpath \
+              -ldflags "-s -w -X github.com/fulminate-io/knowledge-contrib/common/collectorclient.version=${GITHUB_REF_NAME}" \
+              -o dist/knowledge-collector-papers ./cmd/knowledge-collector-papers
+            (cd dist && tar -cf - knowledge-collector-papers | gzip -9 -n > "knowledge-collector-papers-${platform}.tar.gz" && rm knowledge-collector-papers)
+          done
+      - name: Write the checksums
+        run: |
+          (cd dist && { printf '# release knowledge-collector-arxiv/%s\n' "$GITHUB_REF_NAME"; sha512sum knowledge-collector-papers-*.tar.gz; } > checksums.txt)
+      - name: Write the signing key
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/release-signing-key"
+      - name: Sign the checksums
+        run: go run ./tools/signrelease sign -key "$RUNNER_TEMP/release-signing-key" -in dist/checksums.txt -out dist/checksums.txt.sig
+      - name: Verify the signature with the committed public key
+        run: go run ./tools/signrelease verify -pub release-signing-key.pub.pem -in dist/checksums.txt -sig dist/checksums.txt.sig
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release-signing-key"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/checksums.txt dist/checksums.txt.sig --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
